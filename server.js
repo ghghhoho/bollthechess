@@ -28,6 +28,7 @@ io.on('connection',s=>{
     r.started=true;r.ready={};r.out=new Set();
     io.to(r.code).emit('start',{players:r.players.map(p=>({id:p.id,name:p.name}))});push(r)});
   s.on('ready',snap=>{if(!r||!r.started||r.out.has(s.id))return;r.ready[s.id]=snap;check(r)});
+  s.on('unready',cb=>{if(!r||!r.started||!r.ready[s.id]){cb&&cb({ok:false});return}delete r.ready[s.id];cb&&cb({ok:true});check(r)});
   s.on('pool',d=>{if(r&&r.started)s.to(r.code).emit('pool',d)});
   s.on('out',()=>{if(!r||!r.started)return;r.out.add(s.id);delete r.ready[s.id];check(r)});
   s.on('disconnect',()=>{if(!r)return;
