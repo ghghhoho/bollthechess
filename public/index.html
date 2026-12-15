@@ -957,21 +957,26 @@ function render(){fixAt();fixEx();
 $("app").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t)return;
  const a=t.dataset.a,i=+t.dataset.i;
  ({xs:()=>{const k=t.dataset.k;S.sel=S.sel&&S.sel.w=="s"&&S.sel.k==k?null:{w:"s",k};S.syn=null;render()},rx:()=>{delete S.ex[S.sel.i];S.sel=null;render()},dgw:()=>dgrow(1),dgl:()=>dgrow(0),od:()=>{S.oddsOpen=!S.oddsOpen;render()},pc:()=>{S.popOff=JSON.stringify(S.sel);render()},syn:()=>{S.syn=S.syn==t.dataset.r?null:t.dataset.r;S.sel=null;render()},dm:()=>{const k=S.dm.indexOf(i);k>=0?S.dm.splice(k,1):S.dm.push(i);render()},run:()=>{if(S.over||S.fought)return;S.others=S.M.filter(q=>q[0]!==S&&q[1]!==S).map(([a,b])=>({a,b,j:simulate(b,a).res.j}));startPB(simulate(S.opp,S))},vw:()=>{S.view=S.view===+t.dataset.i?null:+t.dataset.i;render()},md:()=>{S.mode=S.mode=="ai"?"dummy":"ai";S.res=null;S.msg="";render()},spd:()=>{PB.sp=PB.sp==1?2:PB.sp==2?4:1;render()},stop:()=>{clearInterval(PB.raf);settle();if(S.mode=="ai"&&S.fought&&!S.over)return nextTurn();PB=null;render()},datk:()=>{S.dmAtk=!S.dmAtk;render()},f:()=>tapField(i),b:()=>tapBench(i),buy:()=>buy(i),sell,rf:refresh,xp:buyXp,next:nextTurn,reset:init})[a]()});
-</script><div id="lobby" style="position:fixed;inset:0;z-index:9999;background:#14161c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-family:sans-serif;padding:20px;text-align:center"></div>
+</script><div id="lobby" style="position:fixed;inset:0;z-index:9999;background:#14161c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-family:sans-serif;padding:20px;text-align:center">연결 중... (처음엔 최대 1분)</div>
 <script src="/socket.io/socket.io.js"></script>
 <script>
-const sk=io(),L=document.getElementById('lobby');let cur=null,me=sk.id;
-const btn='padding:12px 18px;font-size:16px;border-radius:8px;border:0;background:#4a7cff;color:#fff';
-const inp='padding:12px;font-size:16px;border-radius:8px;border:0;width:200px;text-align:center';
-function home(err){L.innerHTML='<h2>볼더체스 온라인</h2><input id="nm" placeholder="닉네임" maxlength="12" style="'+inp+'"><button id="mk" style="'+btn+'">방 만들기</button><input id="cd" placeholder="방 코드 4자리" maxlength="4" inputmode="numeric" style="'+inp+'"><button id="jn" style="'+btn+'">입장</button><div style="color:#f77">'+(err||'')+'</div>';
- const nm=()=>document.getElementById('nm').value;
- mk.onclick=()=>sk.emit('create',nm(),r=>!r.ok&&home(r.err));
- jn.onclick=()=>sk.emit('join',cd.value,nm(),r=>!r.ok&&home(r.err))}
-function wait(r){const host=r.players.find(p=>p.id===sk.id)?.host;
- L.innerHTML='<h2>방 코드: '+r.code+'</h2><div>'+r.players.map(p=>p.name+(p.host?' 👑':'')).join('<br>')+'</div><div>'+r.players.length+' / 4</div>'+(host?'<button id="st" style="'+btn+'"'+(r.players.length<4?' disabled':'')+'>게임 시작</button>':'<div>방장이 시작하길 기다리는 중...</div>');
- if(host&&window.st)st.onclick=()=>sk.emit('start')}
-sk.on('room',r=>{cur=r;if(!r.started)wait(r)});
-sk.on('start',d=>{window.ROOM=d;L.remove();init()});
-sk.on('left',()=>{});
-home();
+(function(){
+var $=function(i){return document.getElementById(i)};
+var box=$('lobby'),sock=io();
+var B='padding:12px 18px;font-size:16px;border-radius:8px;border:0;background:#4a7cff;color:#fff',I='padding:12px;font-size:16px;border-radius:8px;border:0;width:200px;text-align:center';
+function home(err){
+ box.innerHTML='<h2>볼더체스 온라인</h2><input id="lb_nm" placeholder="닉네임" maxlength="12" style="'+I+'"><button id="lb_mk" style="'+B+'">방 만들기</button><input id="lb_cd" placeholder="방 코드 4자리" maxlength="4" inputmode="numeric" style="'+I+'"><button id="lb_jn" style="'+B+'">입장</button><div style="color:#f77">'+(err||'')+'</div>';
+ $('lb_mk').onclick=function(){sock.emit('create',$('lb_nm').value,function(r){if(!r.ok)home(r.err)})};
+ $('lb_jn').onclick=function(){sock.emit('join',$('lb_cd').value,$('lb_nm').value,function(r){if(!r.ok)home(r.err)})};
+}
+function wait(r){
+ var me=r.players.filter(function(p){return p.id===sock.id})[0],host=me&&me.host;
+ box.innerHTML='<h2>방 코드: '+r.code+'</h2><div>'+r.players.map(function(p){return p.name+(p.host?' 👑':'')}).join('<br>')+'</div><div>'+r.players.length+' / 4</div>'+(host?'<button id="lb_st" style="'+B+'"'+(r.players.length<4?' disabled':'')+'>게임 시작</button>':'<div>방장이 시작하길 기다리는 중...</div>');
+ if(host)$('lb_st').onclick=function(){sock.emit('start')};
+}
+sock.on('connect',function(){home()});
+sock.on('connect_error',function(){box.innerHTML='서버 연결 실패. 잠시 후 새로고침하세요.'});
+sock.on('room',function(r){if(!r.started)wait(r)});
+sock.on('start',function(d){window.ROOM=d;box.remove();init()});
+})();
 </script></body></html>
