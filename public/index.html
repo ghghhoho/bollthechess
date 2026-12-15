@@ -1006,7 +1006,7 @@ window.MPready=function(){
  if(!MP||WAIT||S.over||S.fought)return;
  WAIT=true;S.sel=null;S.msg='다른 플레이어를 기다리는 중...';sock.emit('ready',snap());render();
 };
-sock.on('wait',function(w){if(MP&&WAIT){S.msg='다른 플레이어 대기 중 ('+w.n+'/'+w.total+')';render()}});
+sock.on('wait',function(w){var rd=w.ready||[],wt=w.waiting||[];if(MP&&!S.fought&&!PB&&!S.over){S.msg=(rd.length?'✅ '+rd.join(', ')+' 준비 완료  ':'')+(wt.length?'⏳ '+wt.join(', ')+' 대기 중':'');render()}});
 
 var RAW=null,MUTE=false,PEND={},pt=0;
 function flushPool(){pt=0;var d=PEND;PEND={};if(Object.keys(d).length)sock.emit('pool',d)}
