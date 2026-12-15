@@ -10,7 +10,7 @@ function check(r){
   const req=r.players.filter(p=>!r.out.has(p.id));
   if(req.length<2)return;
   const n=req.filter(p=>r.ready[p.id]).length;
-  if(n<req.length){io.to(r.code).emit('wait',{n,total:req.length});return}
+  if(n<req.length){io.to(r.code).emit('wait',{n,total:req.length,ready:req.filter(p=>r.ready[p.id]).map(p=>p.name),waiting:req.filter(p=>!r.ready[p.id]).map(p=>p.name)});return}
   const snaps={};req.forEach(p=>snaps[p.id]=r.ready[p.id]);
   r.ready={};
   io.to(r.code).emit('round',{snaps,seed:Math.floor(Math.random()*2**31)});
