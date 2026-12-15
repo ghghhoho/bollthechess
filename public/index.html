@@ -990,6 +990,7 @@ function seeded(seed,fn){var R=Math.random;Math.random=mul(seed);try{return fn()
 function canon(a,b,seed){var A=cp(a),B=cp(b);return seeded(seed,function(){return simulate(B,A).res.j})}
 
 init=function(){if(MP)return;_init()};
+ var _render=render;render=function(){_render.apply(this,arguments);var b=document.querySelector('button[data-a="run"]');if(b&&MP&&WAIT&&!PB)b.textContent='↩️ 준비 취소'};
 aiTurn=function(){};
 matchmake=function(){S.M=[];S.others=[];S.opp={name:'상대 미정',hp:0,gold:0,lvl:1,field:Array(21).fill(null),ex:{},at:[],u:[],shop:[],dg:{h:0,a:0,s:0},bb:{n:0,used:false},ws:0,ls:0,lastWin:false,prevTop:null,prevRecv:{},alive:true}};
 ['tapField','tapBench','buy','sell','refresh','buyXp'].forEach(function(n){var o=window[n];window[n]=function(){if(WAIT)return;return o.apply(this,arguments)}});
@@ -1003,7 +1004,7 @@ settle=function(){
 };
 
 window.MPready=function(){
- if(!MP||WAIT||S.over||S.fought)return;
+ if(!MP||S.over||S.fought)return;if(WAIT){sock.emit('unready',function(a){if(a&&a.ok){WAIT=false;S.msg='';render()}});return}
  WAIT=true;S.sel=null;S.msg='다른 플레이어를 기다리는 중...';sock.emit('ready',snap());render();
 };
 sock.on('wait',function(w){var rd=w.ready||[],wt=w.waiting||[];if(MP&&!S.fought&&!PB&&!S.over){S.msg=(rd.length?'✅ '+rd.join(', ')+' 준비 완료  ':'')+(wt.length?'⏳ '+wt.join(', ')+' 대기 중':'');render()}});
