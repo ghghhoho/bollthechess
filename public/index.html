@@ -642,7 +642,7 @@ function simulate(opp,home){home=home||S;
    if(u.dm){if(u.stun>SD.t||(u.sleep&&u.sleep.until>SD.t)||isMut(u))return;u.ta+=.1*(bf(u,"slow")?.6:1)*(1+bf(u,"as")/100);if(u.ta>=1-1e-9){u.ta=0;if(S.dmAtk){const tb=u.buf.find(b=>b.k=="tnt"&&b.until>SD.t&&b.src.hp>0),A=tb?tb.src:nr(u,SD.u.filter(x=>x.team=="a"&&x.hp>0))[0];if(A)dmg(u,A,Math.max(0,50-(u.bd||0)+bf(u,"atk"))*(1-bf(u,"dd")/100),1)}}return}
    if(u.spMax)u.sp=Math.min(u.spMax,u.sp+(u.ps+bf(u,"sps"))*.1);
    if(sec){const F=FS[u.star-1],E=alive(foe(u.team));
-    if(u.n=="뮤트")E.forEach(x=>dmg(u,x,u.star==3?75:10,1));
+    if(u.n=="뮤트"){const kd=SD.u.filter(y=>y.team!=u.team&&y.hp<=0&&!y.ex).length,mb=(u.star==3?75:u.star==2?20:10)+5*kd;E.forEach(x=>dmg(u,x,mb,1))}
     
     if(u.regen)heal(u,u,u.max*u.regen/100)}
    if(u.n=="요미"&&i==[143,143,93][u.star-1])meteor(u);
@@ -754,7 +754,7 @@ const SKT={
 실라:"스킬: 모든 아군의 투사체 속도 {+20}% (5초)",
 나이아:"스킬: 잃은 체력 절대량이 가장 큰 아군을 공격력 {2500}% 회복",
 라이카:"스킬: 8초간 평타가 가까운 3명에게 연쇄",
-뮤트:"일반 공격과 SP가 없어요. 해킹 피해: 모든 적에게 초당 (10/10/75) 고정 피해 (적이 죽을 때마다 +5)",
+뮤트:"일반 공격과 SP가 없어요. 해킹 피해: 모든 적에게 초당 10 (2성 20 / 3성 75) 고정 피해 (적이 죽을 때마다 +5)",
 앨리스:"스킬: 균등 확률로 하나 - 가까운 적 {50}%+1초 기절 / 먼 적 {70}%+공속 {-20}% (3초) / 가까운 적 {120}%",
 에스피:"스킬: 가장 가까운 적을 3초간 수면. 공격받으면 깨어나며 공격력 {200}% 추가 피해",
 스피키:"패시브: 3코스트 이하 아군의 스킬 하나를 무작위로 복사해 그 스킬의 SP로 사용 (발동 후 새로 무작위 선택). 공격력 기반 수치는 스피키의 공격력 기준",
@@ -942,7 +942,7 @@ function render(){fixAt();fixEx();
   h+=`<div class="sub" style="text-align:center">내 배치 ${fc}/${cp}</div>`+xsHtml();
   }
  h+=PB?(PB.done?`<div class="row">${S.mode=="ai"?"":`<button class="p" data-a="run">⚔️ 다시 테스트</button>`}<button data-a="stop">편성으로 돌아가기</button></div>`+resHtml():`<div class="row"><span class="pill" id="tm">0.0s</span></div>`):(S.mode=="ai"?`<div class="row"><button class="p" data-a="run" ${S.fought||S.over?"disabled":""}>✅ 준비</button></div>${S.lastMsg?`<div class="sub" style="font-weight:700">지난 전투: ${S.lastMsg}</div>`:""}`:`<div class="row"><button class="p" data-a="run">⚔️ 30초 스킬 테스트</button><button data-a="datk">허수아비 반격 ${S.dmAtk?"켬":"끔"}</button><button data-a="md">AI 대전</button></div>`)+resHtml();
- h+=`<div class="chips">`+Object.keys(SYN).map(r=>{const n=sc[r]||0,t=SYN[r],on=t.length&&n>=t[0];return `<span class="chip${on?" on":""}${S.syn==r?" sel":""}" data-a="syn" data-r="${r}"><img class="ci" src="${FXR[r]}">${r}${topSyn().includes(r)?"▲":""} ${n}${t.length?" / "+(r=="정령"?"1~5·6~7":t.join("·")):" / 없음"}</span>`}).join("")+`</div>`;
+ h+=`<div class="chips">`+Object.keys(SYN).filter(r=>(sc[r]||0)>0).map(r=>{const n=sc[r]||0,t=SYN[r],on=t.length&&n>=t[0];return `<span class="chip${on?" on":""}${S.syn==r?" sel":""}" data-a="syn" data-r="${r}"><img class="ci" src="${FXR[r]}">${r}${topSyn().includes(r)?"▲":""} ${n}${t.length?" / "+(r=="정령"?"1~5·6~7":t.join("·")):" / 없음"}</span>`}).join("")+`</div>`;
  h+=`<h3>벤치</h3><div class="bench">`+S.bench.map((_,j)=>benchSlot(j)).join("")+`</div>`;
  h+=`<div class="bar" style="margin-top:14px"><span class="pill">💰 ${S.gold}</span><span class="pill">Lv ${S.lvl}${S.pend>S.lvl?" → "+S.pend:""}</span><span class="pill">턴 ${S.turn}</span><span class="pill">❤ ${S.hp}</span>${S.over?`<span class="pill" style="background:var(--ac);color:#fff">${S.over=="win"?"🏆 우승":"💀 "+S.place+"위"}</span>`:""}</div>`;
  h+=incomeLine();if(S.pend<7)h+=`<div class="xp"><i style="width:${S.xp/NEED[S.pend]*100}%"></i></div><small>XP ${S.xp}/${NEED[S.pend]} (Lv ${S.pend}→${S.pend+1})</small>`;
