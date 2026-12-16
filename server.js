@@ -5,6 +5,12 @@ const MAX=4,rooms={};
 const code=()=>{let c;do{c=String(Math.floor(1000+Math.random()*9000))}while(rooms[c]);return c};
 const info=r=>({code:r.code,started:r.started,players:r.players.map(p=>({id:p.id,name:p.name,host:p.id===r.host}))});
 const push=r=>io.to(r.code).emit('room',info(r));
+function grant(r){
+  if(r.holder||!r.lockQ.length)return;
+  r.holder=r.lockQ.shift();io.to(r.holder).emit('granted');
+  clearTimeout(r.lt);const h=r.holder;
+  r.lt=setTimeout(()=>{if(r.holder===h){r.holder=null;grant(r)}},2000);
+}
 function check(r){
   if(!r.started)return;
   const req=r.players.filter(p=>!r.out.has(p.id));
@@ -18,7 +24,7 @@ function check(r){
 io.on('connection',s=>{
   let r=null;
   const join=(rm,name)=>{r=rm;s.join(rm.code);rm.players.push({id:s.id,name:(name||'').trim().slice(0,12)||('플레이어'+(rm.players.length+1))});push(rm)};
-  s.on('create',(name,cb)=>{const c=code();rooms[c]={code:c,host:s.id,players:[],started:false,ready:{},out:new Set()};join(rooms[c],name);cb&&cb({ok:true,code:c})});
+  s.on('create',(name,cb)=>{const c=code();rooms[c]={code:c,host:s.id,players:[],started:false,ready:{},out:new Set(),lockQ:[],holder:null};join(rooms[c],name);cb&&cb({ok:true,code:c})});
   s.on('join',(c,name,cb)=>{const rm=rooms[String(c).trim()];
     if(!rm)return cb&&cb({ok:false,err:'방이 없습니다'});
     if(rm.started)return cb&&cb({ok:false,err:'이미 시작됨'});
@@ -33,9 +39,12 @@ io.on('connection',s=>{
     io.to(r.code).emit('start',{players:pl,seed:Math.floor(Math.random()*231)});push(r)});
   s.on('ready',snap=>{if(!r||!r.started||r.out.has(s.id))return;r.ready[s.id]=snap;check(r)});
   s.on('unready',cb=>{if(!r||!r.started||!r.ready[s.id]){cb&&cb({ok:false});return}delete r.ready[s.id];cb&&cb({ok:true});check(r)});
+  s.on('lock',()=>{if(!r||!r.started)return;r.lockQ.push(s.id);grant(r)});
+  s.on('unlock',()=>{if(!r||r.holder!==s.id)return;clearTimeout(r.lt);r.holder=null;grant(r)});
   s.on('pool',d=>{if(r&&r.started)s.to(r.code).emit('pool',d)});
   s.on('out',()=>{if(!r||!r.started)return;r.out.add(s.id);delete r.ready[s.id];check(r)});
   s.on('disconnect',()=>{if(!r)return;
+    r.lockQ=r.lockQ.filter(i=>i!==s.id);if(r.holder===s.id){clearTimeout(r.lt);r.holder=null;grant(r)}
     if(r.started){r.out.add(s.id);delete r.ready[s.id];io.to(r.code).emit('left',{id:s.id});check(r)}
     else{r.players=r.players.filter(p=>p.id!==s.id);if(r.host===s.id&&r.players.length)r.host=r.players[0].id;push(r)}
     if(!r.players.some(p=>io.sockets.sockets.has(p.id)))delete rooms[r.code]});
