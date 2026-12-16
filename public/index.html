@@ -941,7 +941,7 @@ function render(){fixAt();fixEx();
  else{h=enHtml()+`<div class="sub" style="text-align:center">${S.mode=="ai"?aiCap():"윗줄 허수아비 진영 (탭해서 배치/제거, "+S.dm.length+"개) · 아랫줄 내 진영"}</div><div class="bd ar" style="margin-top:6px">`+[2,1,0].map(r=>`<div class="hr dr">`+[0,1,2,3,4,5,6].map(c=>S.mode=="ai"?ahex(r*7+c):dhex(r*7+c)).join("")+`</div>`).join("")+[0,1,2].map(r=>`<div class="hr">`+[0,1,2,3,4,5,6].map(c=>hex(r*7+c)).join("")+`</div>`).join("")+`</div>`;
   h+=`<div class="sub" style="text-align:center">내 배치 ${fc}/${cp}</div>`+xsHtml();
   }
- h+=PB?(PB.done?`<div class="row">${S.mode=="ai"?"":`<button class="p" data-a="run">⚔️ 다시 테스트</button>`}<button data-a="stop">편성으로 돌아가기</button></div>`+resHtml():`<div class="row"><span class="pill" id="tm">0.0s</span><button data-a="spd">⏩ ${PB.sp}배속</button><button data-a="stop">⏹ 건너뛰기</button></div>`):(S.mode=="ai"?`<div class="row"><button class="p" data-a="run" ${S.fought||S.over?"disabled":""}>⚔️ 준비 </button></div>${S.lastMsg?`<div class="sub" style="font-weight:700">지난 전투: ${S.lastMsg}</div>`:""}`:`<div class="row"><button class="p" data-a="run">⚔️ 30초 스킬 테스트</button><button data-a="datk">허수아비 반격 ${S.dmAtk?"켬":"끔"}</button><button data-a="md">AI 대전</button></div>`)+resHtml();
+ h+=PB?(PB.done?`<div class="row">${S.mode=="ai"?"":`<button class="p" data-a="run">⚔️ 다시 테스트</button>`}<button data-a="stop">편성으로 돌아가기</button></div>`+resHtml():`<div class="row"><span class="pill" id="tm">0.0s</span><button data-a="spd">⏩ ${PB.sp}배속</button><button data-a="stop">⏹ 건너뛰기</button></div>`):(S.mode=="ai"?`<div class="row"><button class="p" data-a="run" ${S.fought||S.over?"disabled":""}>✅ 준비</button></div>${S.lastMsg?`<div class="sub" style="font-weight:700">지난 전투: ${S.lastMsg}</div>`:""}`:`<div class="row"><button class="p" data-a="run">⚔️ 30초 스킬 테스트</button><button data-a="datk">허수아비 반격 ${S.dmAtk?"켬":"끔"}</button><button data-a="md">AI 대전</button></div>`)+resHtml();
  h+=`<div class="chips">`+Object.keys(SYN).map(r=>{const n=sc[r]||0,t=SYN[r],on=t.length&&n>=t[0];return `<span class="chip${on?" on":""}${S.syn==r?" sel":""}" data-a="syn" data-r="${r}"><img class="ci" src="${FXR[r]}">${r}${topSyn().includes(r)?"▲":""} ${n}${t.length?" / "+(r=="정령"?"1~5·6~7":t.join("·")):" / 없음"}</span>`}).join("")+`</div>`;
  h+=`<h3>벤치</h3><div class="bench">`+S.bench.map((_,j)=>benchSlot(j)).join("")+`</div>`;
  h+=`<div class="bar" style="margin-top:14px"><span class="pill">💰 ${S.gold}</span><span class="pill">Lv ${S.lvl}${S.pend>S.lvl?" → "+S.pend:""}</span><span class="pill">턴 ${S.turn}</span><span class="pill">❤ ${S.hp}</span>${S.over?`<span class="pill" style="background:var(--ac);color:#fff">${S.over=="win"?"🏆 우승":"💀 "+S.place+"위"}</span>`:""}</div>`;
@@ -950,7 +950,6 @@ function render(){fixAt();fixEx();
  h+=infoHtml()+`${oddsBar()}<div class="shop">`+S.shop.map((n,i)=>{if(!n)return `<div class="sc no"><div class="pic"></div><b>-</b></div>`;const c=BY[n],us=upStar(n);return `<div class="sc${us>1?" up":""}" style="--cc:${CC[c.c]}" data-a="buy" data-i="${i}">${us>1?`<span class="ss s${us}">${"★".repeat(us)}</span>`:""}<img class="rc" src="${FXR[c.r]}"><div class="pic" ${bg(n)}></div><b>${n}</b><em>${c.r} ${c.c}G</em></div>`}).join("")+`</div>`;
  h+=`<div class="row"><button data-a="rf" ${S.gold<S.rf?"disabled":""}>🔄 새로고침 ${S.rf?S.rf+"G":"무료"}</button><button data-a="xp" ${S.pend>=7||S.gold<2?"disabled":""}>XP +2 (2G)</button></div><div class="msg">${S.msg}</div>`;
  const ps=UNITS.reduce((a,x)=>a+S.pool[x.n],0),sh=S.shop.filter(Boolean).length+AIS.reduce((a,p)=>a+p.shop.filter(Boolean).length,0),ho=all().reduce((a,x)=>a+3**(x.u.star-1),0)+AIS.reduce((a,p)=>a+p.u.reduce((b,x)=>b+3**(x.star-1),0),0);
-
  $("app").innerHTML=h;if(PB)bindPB();showPop()}
 $("app").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t)return;
  const a=t.dataset.a,i=+t.dataset.i;
@@ -960,42 +959,55 @@ $("app").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)};
-var box=$('lobby'),sock=io(),MP=null,WAIT=false;
+var box=$('lobby'),sock=io(),MP=null,WAIT=false,CH=[];
 var B='padding:12px 18px;font-size:16px;border-radius:8px;border:0;background:#4a7cff;color:#fff',I='padding:12px;font-size:16px;border-radius:8px;border:0;width:200px;text-align:center';
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function home(err){
- box.innerHTML='<h2>볼더체스 온라인 v3 (4인 대전)</h2><input id="lb_nm" placeholder="닉네임" maxlength="12" style="'+I+'"><button id="lb_mk" style="'+B+'">방 만들기</button><input id="lb_cd" placeholder="방 코드 4자리" maxlength="4" inputmode="numeric" style="'+I+'"><button id="lb_jn" style="'+B+'">입장</button><div style="color:#f77">'+(err||'')+'</div>';
+ box.innerHTML='<h2>볼더체스 온라인 v4</h2><input id="lb_nm" placeholder="닉네임" maxlength="12" style="'+I+'"><button id="lb_mk" style="'+B+'">방 만들기</button><input id="lb_cd" placeholder="방 코드 4자리" maxlength="4" inputmode="numeric" style="'+I+'"><button id="lb_jn" style="'+B+'">입장</button><div style="color:#f77">'+(err||'')+'</div>';
  $('lb_mk').onclick=function(){sock.emit('create',$('lb_nm').value,function(r){if(!r.ok)home(r.err)})};
  $('lb_jn').onclick=function(){sock.emit('join',$('lb_cd').value,$('lb_nm').value,function(r){if(!r.ok)home(r.err)})};
 }
+function chatLog(){var c=$('lb_chat');if(!c)return;c.innerHTML=CH.map(function(m){return '<div><b>'+esc(m.name)+'</b> '+esc(m.text)+'</div>'}).join('');c.scrollTop=c.scrollHeight}
+function sendChat(){var i=$('lb_ci'),v=i.value.trim();if(v){sock.emit('chat',v);i.value=''}}
 function wait(r){
- var me=r.players.filter(function(p){return p.id===sock.id})[0],host=me&&me.host;
- box.innerHTML='<h2>방 코드: '+r.code+'</h2><div>'+r.players.map(function(p){return p.name+(p.host?' 👑':'')}).join('<br>')+'</div><div>'+r.players.length+' / 4</div>'+(host?'<button id="lb_st" style="'+B+'"'+(r.players.length<4?' disabled':'')+'>게임 시작</button>':'<div>방장이 시작하길 기다리는 중...</div>');
+ if(!$('lb_chat')){
+  box.innerHTML='<div id="lb_top"></div><div id="lb_chat" style="width:92%;max-width:360px;height:150px;overflow:auto;background:#1d2029;border-radius:8px;padding:8px;text-align:left;font-size:14px"></div><div style="display:flex;gap:6px;width:92%;max-width:360px"><input id="lb_ci" placeholder="채팅" maxlength="200" style="flex:1;padding:10px;font-size:15px;border-radius:8px;border:0"><button id="lb_cs" style="'+B+'">전송</button></div>';
+  $('lb_cs').onclick=sendChat;$('lb_ci').onkeydown=function(e){if(e.key==='Enter')sendChat()};chatLog();
+ }
+ var me=r.players.filter(function(p){return p.id===sock.id})[0],host=me&&me.host,n=r.players.length;
+ $('lb_top').innerHTML='<h2>방 코드: '+r.code+'</h2><div>'+r.players.map(function(p){return esc(p.name)+(p.host?' 👑':'')}).join('<br>')+'</div><div>'+n+' / 4'+(n<4?' (빈자리는 AI)':'')+'</div>'+(host?'<button id="lb_st" style="'+B+';margin-top:8px">게임 시작'+(n<4?' (빈자리 AI)':'')+'</button>':'<div style="margin-top:8px">방장이 시작하길 기다리는 중...</div>');
  if(host)$('lb_st').onclick=function(){sock.emit('start')};
 }
 sock.on('connect',function(){if(!MP)home()});
 sock.on('connect_error',function(){if(!MP)box.innerHTML='서버 연결 실패. 잠시 후 새로고침하세요.'});
 sock.on('room',function(r){if(!r.started)wait(r)});
+sock.on('chat',function(m){CH.push(m);chatLog()});
 
 /* ---------- 멀티플레이 ---------- */
-var _init=init,_settle=settle;
+var _init=init,_settle=settle,_aiTurn=aiTurn;
 function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function cp(o){return JSON.parse(JSON.stringify(o))}
 function flip(w){return w==='a'?'e':w==='e'?'a':w}
 function snap(){return cp({name:S.name,hp:S.hp,gold:S.gold,lvl:S.lvl,pend:S.pend,field:S.field,ex:S.ex,at:S.at,dg:S.dg,bb:S.bb,ws:S.ws,ls:S.ls,lastWin:S.lastWin,prevTop:S.prevTop||null,prevTopV:S.prevTopV||0,prevRecv:S.prevRecv||{}})}
+function aiSnap(a){return cp({name:a.name,hp:a.hp,gold:a.gold,lvl:a.lvl,pend:a.pend,field:a.field,ex:a.ex,at:a.at,dg:a.dg,bb:a.bb,ws:a.ws,ls:a.ls,lastWin:a.lastWin,prevTop:a.prevTop||null,prevTopV:a.prevTopV||0,prevRecv:a.prevRecv||{}})}
 function applySnap(p,s){s=cp(s);['hp','gold','lvl','pend','field','ex','at','dg','bb','ws','ls','lastWin','prevTop','prevTopV','prevRecv'].forEach(function(k){p[k]=s[k]});p.u=s.field.filter(Boolean)}
 function mkProxy(pl,i){return {name:pl.name,alive:true,hp:100,gold:10,lvl:1,pend:1,xp:0,rf:0,u:[],field:Array(21).fill(null),bench:[],ex:{},shop:[],ao:[],at:[],dg:{h:0,a:0,s:0},bb:{n:0,used:false},ws:0,ls:0,lastWin:false,id:0,prevTop:null,prevRecv:{},_id:pl.id,_idx:i}}
 function seeded(seed,fn){var R=Math.random;Math.random=mul(seed);try{return fn()}finally{Math.random=R}}
-function canon(a,b,seed){var A=cp(a),B=cp(b);return seeded(seed,function(){return simulate(B,A).res.j})}
+function pick(x){return {prevTop:x.prevTop,prevTopV:x.prevTopV,prevRecv:x.prevRecv}}
+function canon(a,b,seed){var A=cp(a),B=cp(b);var j=seeded(seed,function(){return simulate(B,A).res.j});return {j:j,pa:pick(A),pb:pick(B)}}
+var APOOL={};
+function runAI(a,t){var real=S.pool;S.pool=APOOL;try{seeded(MP.seed+t*1009+a._k*17,function(){_aiTurn(a,t)})}finally{S.pool=real}}
 
 init=function(){if(MP)return;_init()};
 var bn=document.createElement('div');bn.style.cssText='position:fixed;top:0;left:0;right:0;z-index:50;background:#2a3350;color:#fff;text-align:center;padding:8px;font-size:14px;display:none';document.body.appendChild(bn);
 function banner(t){bn.textContent=t;bn.style.display=t?'block':'none'}
 var _render=render;render=function(){_render.apply(this,arguments);var b=document.querySelector('button[data-a="run"]');if(b&&MP&&WAIT&&!PB)b.textContent='↩️ 준비 취소'};
-aiTurn=function(){};
+aiTurn=function(a,t){if(a&&a._ai)runAI(a,t)};
 matchmake=function(){S.M=[];S.others=[];S.opp={name:'상대 미정',hp:0,gold:0,lvl:1,field:Array(21).fill(null),ex:{},at:[],u:[],shop:[],dg:{h:0,a:0,s:0},bb:{n:0,used:false},ws:0,ls:0,lastWin:false,prevTop:null,prevRecv:{},alive:true}};
 ['tapField','tapBench','buy','sell','refresh','buyXp'].forEach(function(n){var o=window[n];window[n]=function(){if(WAIT)return;return o.apply(this,arguments)}});
 settle=function(){
  MUTE=true;try{_settle()}finally{MUTE=false}
+ if(MP&&RAW)AIS.forEach(function(a){if(a._ai&&a.hp<=0&&!a._ret){a._ret=1;a.u.forEach(function(x){RAW[x.n]=Math.max(0,(RAW[x.n]||0)-Math.pow(3,x.star-1))})}});
  if(MP&&S.over&&!MP.out){MP.out=1;
   (S.shop||[]).forEach(function(n){if(n)S.pool[n]++});S.shop=[];
   S.bench.forEach(function(u,i){if(u){S.pool[u.n]+=Math.pow(3,u.star-1);S.bench[i]=null}});
@@ -1007,8 +1019,8 @@ window.MPready=function(){
  if(!MP||S.over||S.fought)return;if(WAIT){sock.emit('unready',function(a){if(a&&a.ok){WAIT=false;S.msg='';render()}});return}
  WAIT=true;S.sel=null;S.msg='다른 플레이어를 기다리는 중...';sock.emit('ready',snap());render();
 };
-
 sock.on('wait',function(w){var rd=w.ready||[],wt=w.waiting||[];if(MP&&!S.fought&&!PB&&!S.over)banner(rd.length?'✅ '+rd.join(', ')+' 준비 완료  '+(wt.length?'⏳ '+wt.join(', ')+' 대기 중':''):'')});
+
 var RAW=null,MUTE=false,PEND={},pt=0;
 function flushPool(){pt=0;var d=PEND;PEND={};if(Object.keys(d).length)sock.emit('pool',d)}
 function sharePool(){
@@ -1023,17 +1035,26 @@ sock.on('start',function(d){
  window.ROOM=d;box.remove();
  var mi=d.players.findIndex(function(p){return p.id===sock.id});
  _init();
- MP={idx:mi,players:d.players,last:{},out:0};
+ MP={idx:mi,players:d.players,last:{},out:0,seed:d.seed};
  S.name=d.players[mi].name;
- AIS=d.players.map(function(p,i){return i===mi?null:mkProxy(p,i)}).filter(Boolean);AI=AIS[0];
+ APOOL={};UNITS.forEach(function(u){APOOL[u.n]=POOLN[u.c]});
+ var ak=0;
+ AIS=d.players.map(function(p,i){
+  if(i===mi)return null;
+  if(!p.ai)return mkProxy(p,i);
+  var k=ak++,a,real=S.pool;S.pool=APOOL;
+  try{seeded(d.seed+k*7919,function(){a=newAI(k)})}finally{S.pool=real}
+  a.name=p.name;a._id=p.id;a._idx=i;a._ai=true;a._k=k;runAI(a,1);return a;
+ }).filter(Boolean);AI=AIS[0];
  sharePool();matchmake();render();
 });
 sock.on('left',function(d){if(!MP)return;AIS.forEach(function(p){if(p._id===d.id&&p.hp>0)p.hp=0});render()});
 
 sock.on('round',function(d){
  if(!MP)return;WAIT=false;
- var sn=d.snaps,pl=MP.players;
- AIS.forEach(function(p){var s=sn[p._id];if(s)applySnap(p,s);else if(p.hp>0)p.hp=0});
+ var sn=Object.assign({},d.snaps),pl=MP.players;
+ AIS.forEach(function(a){if(a._ai&&a.hp>0)sn[a._id]=aiSnap(a)});
+ AIS.forEach(function(p){if(p._ai)return;var s=sn[p._id];if(s)applySnap(p,s);else if(p.hp>0)p.hp=0});
  var al=[];
  pl.forEach(function(p,i){var s=sn[p.id];if(!s||s.hp<=0)return;
   var real=i===MP.idx?S:AIS.filter(function(x){return x._id===p.id})[0];al.push({i:i,id:p.id,real:real,sn:s})});
@@ -1052,17 +1073,19 @@ sock.on('round',function(d){
    if(!pr.some(function(q){return MP.last[q[0].id]===q[1].id}))break}
   pairs=best}
  MP.last={};pairs.forEach(function(q){if(!q[1].ghost){MP.last[q[0].id]=q[1].id;MP.last[q[1].id]=q[0].id}});
- S.M=pairs.map(function(q){return [q[0].real,q[1].real]});S.others=[];var mine=null;
+ S.M=pairs.map(function(q){return [q[0].real,q[1].real]});S.others=[];var mine=null,post=[];
  pairs.forEach(function(q){
-  var sd=d.seed+q[0].i*7+q[1].i*13,j=canon(q[0].sn,q[1].sn,sd);
-  if(q[0].real===S||q[1].real===S)mine={q:q,j:j,sd:sd};
-  else S.others.push({a:q[0].real,b:q[1].real,j:j})});
- if(!mine){render();return}
- var iA=mine.q[0].real===S;S.opp=iA?mine.q[1].real:mine.q[0].real;
- var dd=seeded(mine.sd,function(){return simulate(S.opp,S)});
- dd.res.j=iA?mine.j:{win:flip(mine.j.win),aA:mine.j.aE,aE:mine.j.aA};
- S.msg=";banner(");startPB(dd);
+  var sd=d.seed+q[0].i*7+q[1].i*13,c=canon(q[0].sn,q[1].sn,sd);
+  post.push([q[0].real,c.pa],[q[1].real,c.pb]);
+  if(q[0].real===S||q[1].real===S)mine={q:q,j:c.j,sd:sd};
+  else S.others.push({a:q[0].real,b:q[1].real,j:c.j})});
+ var dd=null,iA=true;
+ if(mine){iA=mine.q[0].real===S;S.opp=iA?mine.q[1].real:mine.q[0].real;
+  dd=seeded(mine.sd,function(){return simulate(S.opp,S)});
+  dd.res.j=iA?mine.j:{win:flip(mine.j.win),aA:mine.j.aE,aE:mine.j.aA}}
+ post.forEach(function(x){if(x[0]&&x[0]._ai)Object.assign(x[0],cp(x[1]))});
+ if(!dd){render();return}
+ S.msg='';banner('');startPB(dd);
 });
 })();
-</script>
-</body></html>
+</script></body></html>
