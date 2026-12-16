@@ -8,12 +8,12 @@ const push=r=>io.to(r.code).emit('room',info(r));
 function check(r){
   if(!r.started)return;
   const req=r.players.filter(p=>!r.out.has(p.id));
-  if(req.length<2)return;
+  if(req.length<1)return;
   const n=req.filter(p=>r.ready[p.id]).length;
   if(n<req.length){io.to(r.code).emit('wait',{n,total:req.length,ready:req.filter(p=>r.ready[p.id]).map(p=>p.name),waiting:req.filter(p=>!r.ready[p.id]).map(p=>p.name)});return}
   const snaps={};req.forEach(p=>snaps[p.id]=r.ready[p.id]);
   r.ready={};
-  io.to(r.code).emit('round',{snaps,seed:Math.floor(Math.random()*2**31)});
+  io.to(r.code).emit('round',{snaps,seed:Math.floor(Math.random()*231)});
 }
 io.on('connection',s=>{
   let r=null;
@@ -24,9 +24,13 @@ io.on('connection',s=>{
     if(rm.started)return cb&&cb({ok:false,err:'이미 시작됨'});
     if(rm.players.length>=MAX)return cb&&cb({ok:false,err:'방이 가득 찼습니다'});
     join(rm,name);cb&&cb({ok:true,code:rm.code})});
-  s.on('start',()=>{if(!r||r.host!==s.id||r.started||r.players.length<MAX)return;
+  s.on('chat',t=>{if(!r||r.started)return;const me=r.players.find(p=>p.id===s.id);if(!me)return;
+    const text=String(t||'').trim().slice(0,200);if(text)io.to(r.code).emit('chat',{name:me.name,text})});
+  s.on('start',()=>{if(!r||r.host!==s.id||r.started||r.players.length<1)return;
     r.started=true;r.ready={};r.out=new Set();
-    io.to(r.code).emit('start',{players:r.players.map(p=>({id:p.id,name:p.name}))});push(r)});
+    const pl=r.players.map(p=>({id:p.id,name:p.name}));
+    for(let k=0;pl.length<MAX;k++)pl.push({id:'ai'+k,name:'AI'+(k+1),ai:true});
+    io.to(r.code).emit('start',{players:pl,seed:Math.floor(Math.random()*231)});push(r)});
   s.on('ready',snap=>{if(!r||!r.started||r.out.has(s.id))return;r.ready[s.id]=snap;check(r)});
   s.on('unready',cb=>{if(!r||!r.started||!r.ready[s.id]){cb&&cb({ok:false});return}delete r.ready[s.id];cb&&cb({ok:true});check(r)});
   s.on('pool',d=>{if(r&&r.started)s.to(r.code).emit('pool',d)});
