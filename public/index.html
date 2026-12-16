@@ -642,7 +642,7 @@ function simulate(opp,home){home=home||S;
    if(u.dm){if(u.stun>SD.t||(u.sleep&&u.sleep.until>SD.t)||isMut(u))return;u.ta+=.1*(bf(u,"slow")?.6:1)*(1+bf(u,"as")/100);if(u.ta>=1-1e-9){u.ta=0;if(S.dmAtk){const tb=u.buf.find(b=>b.k=="tnt"&&b.until>SD.t&&b.src.hp>0),A=tb?tb.src:nr(u,SD.u.filter(x=>x.team=="a"&&x.hp>0))[0];if(A)dmg(u,A,Math.max(0,50-(u.bd||0)+bf(u,"atk"))*(1-bf(u,"dd")/100),1)}}return}
    if(u.spMax)u.sp=Math.min(u.spMax,u.sp+(u.ps+bf(u,"sps"))*.1);
    if(sec){const F=FS[u.star-1],E=alive(foe(u.team));
-    if(u.n=="뮤트")E.forEach(x=>dmg(u,x,10,1));
+    if(u.n=="뮤트")E.forEach(x=>dmg(u,x,u.star==3?75:10,1));
     
     if(u.regen)heal(u,u,u.max*u.regen/100)}
    if(u.n=="요미"&&i==[143,143,93][u.star-1])meteor(u);
@@ -754,7 +754,7 @@ const SKT={
 실라:"스킬: 모든 아군의 투사체 속도 {+20}% (5초)",
 나이아:"스킬: 잃은 체력 절대량이 가장 큰 아군을 공격력 {2500}% 회복",
 라이카:"스킬: 8초간 평타가 가까운 3명에게 연쇄",
-뮤트:"일반 공격과 SP가 없어요. 해킹 피해: 모든 적에게 초당 10 고정 피해 (적이 죽을 때마다 +5)",
+뮤트:"일반 공격과 SP가 없어요. 해킹 피해: 모든 적에게 초당 (10/10/75) 고정 피해 (적이 죽을 때마다 +5)",
 앨리스:"스킬: 균등 확률로 하나 - 가까운 적 {50}%+1초 기절 / 먼 적 {70}%+공속 {-20}% (3초) / 가까운 적 {120}%",
 에스피:"스킬: 가장 가까운 적을 3초간 수면. 공격받으면 깨어나며 공격력 {200}% 추가 피해",
 스피키:"패시브: 3코스트 이하 아군의 스킬 하나를 무작위로 복사해 그 스킬의 SP로 사용 (발동 후 새로 무작위 선택). 공격력 기반 수치는 스피키의 공격력 기준",
@@ -931,7 +931,7 @@ function oddsBar(){const l=S.lvl,o=ODDS[l],pl=S.pend>S.lvl?S.pend:0;
 function dhex(i){const on=S.dm.includes(i);
  return `<div class="hx${on?" has":""}" ${on?'style="--cc:#a97c50"':""} data-a="dm" data-i="${i}">${on?'<div class="in" style="display:flex;align-items:center;justify-content:center;font-size:20px">🎯</div>':(i%7==0?ROWN[(i/7)|0]:"")}</div>`}
 function dumHtml(){return `<div class="sub" style="text-align:center">허수아비 · 탭해서 배치/제거 (${S.dm.length}개)</div><div class="opw"><div class="bd op">`+[2,1,0].map(r=>`<div class="hr">`+[0,1,2,3,4,5,6].map(c=>dhex(r*7+c)).join("")+`</div>`).join("")+`</div></div>`}
-function resHtml(){const r=S.res;if(!r)return `<div class="sub">필드에 사도를 올리고 준비하세요</div>`;
+function resHtml(){const r=S.res;if(!r)return `<div class="sub">필드에 사도를 올리고 테스트를 눌러보세요</div>`;
  const stt=n=>!STAT[n]||SPC[n]?"✓":n=="뮤트"?"△":!STAT[n][5]?"—":!SK[n]?"✗":SK[n].p?"△":"✓";
  return `<div class="rs"><table><tr><th>사도</th><th>발동</th><th>피해</th><th>회복</th><th>보호막</th></tr>`+r.rows.map(x=>`<tr><td>${x.n} ${"★".repeat(x.star)}</td><td>${x.c}</td><td>${Math.round(x.dmg)}</td><td>${Math.round(x.heal)}</td><td>${Math.round(x.shd)}</td></tr>`).join("")+`</table>`+anHtml()+(r.opp?`<div class="sub" style="font-size:15px;font-weight:700;margin:6px 0">${S.msg}</div><small>내 피해 ${Math.round(r.rows.reduce((a,x)=>a+x.dmg,0))} · 상대 피해 ${Math.round(r.erows.reduce((a,x)=>a+x.dmg,0))} · 생존 내 ${r.j.aA}명 / 상대 ${r.j.aE}명</small><br>${S.oth?`<small>다른 대결: ${S.oth}</small><br>`:""}`:`<div class="row"><button data-a="dgw" ${S.res&&S.res.rec?"disabled":""}>승리 처리</button><button data-a="dgl" ${S.res&&S.res.rec?"disabled":""}>패배 처리</button></div><small>허수아비 전투는 승패가 없어서 직접 기록해요. 체력 피해, 비비의 전투 횟수${hasDy()?", 다야 성장(누적 HP +"+S.dg.h+", 공격력 +"+S.dg.a+", 최대 SP -"+S.dg.s+")":""}에 반영돼요.</small><br>`)+`<details><summary>발동 로그 (${r.L.length})</summary><div class="lg">${r.L.join("<br>")}</div></details></div>`}
 function render(){fixAt();fixEx();
@@ -963,7 +963,7 @@ var box=$('lobby'),sock=io(),MP=null,WAIT=false,CH=[];
 var B='padding:7px 18px;font-size:16px;border-radius:8px;border:0;background:#4a7cff;color:#fff',I='padding:12px;font-size:16px;border-radius:8px;border:0;width:200px;text-align:center';
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function home(err){
- box.innerHTML='<h2>볼-더체스 온라인</h2><input id="lb_nm" placeholder="닉네임" maxlength="12" style="'+I+'"><button id="lb_mk" style="'+B+';width:224px;padding:14px 0">방 만들기</button><input id="lb_cd" placeholder="방 코드 4자리" maxlength="4" inputmode="numeric" style="'+I+'"><button id="lb_jn" style="'+B+'width:224px;padding14px 0">입장</button><div style="color:#f77">'+(err||'')+'</div>';
+ box.innerHTML='<h2>볼더체스 온라인 v4</h2><input id="lb_nm" placeholder="닉네임" maxlength="12" style="'+I+'"><button id="lb_mk" style="'+B+';width:224px;padding:14px 0">방 만들기</button><input id="lb_cd" placeholder="방 코드 4자리" maxlength="4" inputmode="numeric" style="'+I+'"><button id="lb_jn" style="'+B+';width:224px;padding:14px 0">입장</button><div style="color:#f77">'+(err||'')+'</div>';
  $('lb_mk').onclick=function(){sock.emit('create',$('lb_nm').value,function(r){if(!r.ok)home(r.err)})};
  $('lb_jn').onclick=function(){sock.emit('join',$('lb_cd').value,$('lb_nm').value,function(r){if(!r.ok)home(r.err)})};
 }
@@ -996,7 +996,8 @@ function seeded(seed,fn){var R=Math.random;Math.random=mul(seed);try{return fn()
 function pick(x){return {prevTop:x.prevTop,prevTopV:x.prevTopV,prevRecv:x.prevRecv}}
 function canon(a,b,seed){var A=cp(a),B=cp(b);var j=seeded(seed,function(){return simulate(B,A).res.j});return {j:j,pa:pick(A),pb:pick(B)}}
 var APOOL={};
-function runAI(a,t){var real=S.pool;S.pool=APOOL;try{seeded(MP.seed+t*1009+a._k*17,function(){_aiTurn(a,t)})}finally{S.pool=real}}
+function withAI(fn){var real=S.pool,b=cp(APOOL);S.pool=APOOL;try{fn()}finally{S.pool=real}if(RAW)Object.keys(APOOL).forEach(function(k){var d=APOOL[k]-b[k];if(d)RAW[k]=(RAW[k]||0)+d})}
+function runAI(a,t){withAI(function(){seeded(MP.seed+t*1009+a._k*17,function(){_aiTurn(a,t)})})}
 
 init=function(){if(MP)return;_init()};
 var bn=document.createElement('div');bn.style.cssText='position:fixed;top:0;left:0;right:0;z-index:50;background:#2a3350;color:#fff;text-align:center;padding:8px;font-size:14px;display:none';document.body.appendChild(bn);
@@ -1007,7 +1008,7 @@ matchmake=function(){S.M=[];S.others=[];S.opp={name:'상대 미정',hp:0,gold:0,
 ['tapField','tapBench','buy','sell','refresh','buyXp'].forEach(function(n){var o=window[n];window[n]=function(){if(WAIT)return;return o.apply(this,arguments)}});
 settle=function(){
  MUTE=true;try{_settle()}finally{MUTE=false}
- if(MP&&RAW)AIS.forEach(function(a){if(a._ai&&a.hp<=0&&!a._ret){a._ret=1;a.u.forEach(function(x){RAW[x.n]=Math.max(0,(RAW[x.n]||0)-Math.pow(3,x.star-1))})}});
+ if(MP&&RAW)AIS.forEach(function(a){if(a._ai&&a.hp<=0&&!a._ret){a._ret=1;(a.shop||[]).forEach(function(n){if(n)RAW[n]=(RAW[n]||0)+1})}});
  if(MP&&S.over&&!MP.out){MP.out=1;
   (S.shop||[]).forEach(function(n){if(n)S.pool[n]++});S.shop=[];
   S.bench.forEach(function(u,i){if(u){S.pool[u.n]+=Math.pow(3,u.star-1);S.bench[i]=null}});
@@ -1030,6 +1031,12 @@ function sharePool(){
  S.bench.forEach(function(u){if(u)S.pool[u.n]-=Math.pow(3,u.star-1)});
  (S.shop||[]).forEach(function(n){if(n)S.pool[n]--});
 }
+var LQ=[],NT=false;
+function lockRun(fn){if(!MP){fn();return}LQ.push(fn);sock.emit('lock')}
+window.MPlock=lockRun;
+sock.on('granted',function(){var fn=LQ.shift();try{if(fn)fn()}finally{flushPool();sock.emit('unlock')}});
+var _rf=window.refresh;window.refresh=function(){if(MP&&!WAIT)lockRun(function(){_rf()});else _rf()};
+var _next=nextTurn;nextTurn=function(){if(!MP||S.over||!S.fought||NT)return _next();NT=true;lockRun(function(){NT=false;_next()})};
 sock.on('pool',function(d){if(!MP||!RAW)return;Object.keys(d).forEach(function(k){RAW[k]=Math.max(0,(RAW[k]||0)+d[k])});render()});
 sock.on('start',function(d){
  window.ROOM=d;box.remove();
@@ -1038,15 +1045,15 @@ sock.on('start',function(d){
  MP={idx:mi,players:d.players,last:{},out:0,seed:d.seed};
  S.name=d.players[mi].name;
  APOOL={};UNITS.forEach(function(u){APOOL[u.n]=POOLN[u.c]});
+ sharePool();
  var ak=0;
  AIS=d.players.map(function(p,i){
   if(i===mi)return null;
   if(!p.ai)return mkProxy(p,i);
-  var k=ak++,a,real=S.pool;S.pool=APOOL;
-  try{seeded(d.seed+k*7919,function(){a=newAI(k)})}finally{S.pool=real}
+  var k=ak++,a;withAI(function(){seeded(d.seed+k*7919,function(){a=newAI(k)})});
   a.name=p.name;a._id=p.id;a._idx=i;a._ai=true;a._k=k;runAI(a,1);return a;
  }).filter(Boolean);AI=AIS[0];
- sharePool();matchmake();render();
+ matchmake();render();
 });
 sock.on('left',function(d){if(!MP)return;AIS.forEach(function(p){if(p._id===d.id&&p.hp>0)p.hp=0});render()});
 
