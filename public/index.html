@@ -913,7 +913,7 @@ function ahex(i){const V=VW(),u=V.field[i],ex=V.ex[i],at=(V.at||[]).includes(i);
  if(ex)return `<div class="hx has" style="--cc:#2bb3a0"><div class="in" ${bg(ex=="dy"?((synCountF(V.field).용족||0)>=7?"다야(퓨어샤인)":"다야"):["탱커 드론","치유 드론","공격 드론"][(i/7)|0])}></div><span class="st">${ex=="dr"?"드론":"다야"}</span></div>`;
  if(!u)return `<div class="hx${at?" at":""}">${at?`<img class="ai" src="${FXI.assassin}">`:i%7==0?ROWN[(i/7)|0]:""}</div>`;
  return `<div class="hx has" style="--cc:${CC[BY[u.n].c]}"><div class="in" ${bg(u.n)}></div><span class="st">${stars(u)}</span></div>`}
-function aiCap(){const V=VW();return `${V.name}${V===S.opp||(S.opp&&S.opp.base===V)?" ⚔ 이번 상대":""} · ♥${V.hp} · Lv${V.lvl} · 💰${V.gold}${V.ws>=2?" · "+V.ws+"연승":V.ls>=2?" · "+V.ls+"연패":""} · 아랫줄 내 진영`}
+function aiCap(){const V=VW();if(V.name=='상대 미정')return ``;return `${V.name} · ♥${V.hp} · Lv${V.lvl} · 💰${V.gold}${V.ws>=2?" · "+V.ws+"연승":V.ls>=2?" · "+V.ls+"연패":""}`}
 function oddsHtml(){const kc=[0,1,2,3,4,5].map(c=>UNITS.filter(u=>u.c==c).length);
  return `<details><summary>상점 확률 측정 (코스트별 종류 ${kc.slice(1).join("/")}종)</summary><table style="width:100%;border-collapse:collapse;font-size:11px;text-align:center;margin-top:6px"><tr><th>Lv</th>`+[1,2,3,4,5].map(c=>`<th>${c}코</th>`).join("")+`</tr>`+
  [1,2,3,4,5,6,7].map(l=>`<tr><td>${l}</td>`+[1,2,3,4,5].map(c=>{const o=ODDS[l][c-1];return o?`<td>${o}%<br><span style="color:var(--sub)">${(o/kc[c]).toFixed(1)}%</span></td>`:`<td style="color:var(--sub)">-</td>`}).join("")+`</tr>`).join("")+
@@ -931,7 +931,7 @@ function oddsBar(){const l=S.lvl,o=ODDS[l],pl=S.pend>S.lvl?S.pend:0;
 function dhex(i){const on=S.dm.includes(i);
  return `<div class="hx${on?" has":""}" ${on?'style="--cc:#a97c50"':""} data-a="dm" data-i="${i}">${on?'<div class="in" style="display:flex;align-items:center;justify-content:center;font-size:20px">🎯</div>':(i%7==0?ROWN[(i/7)|0]:"")}</div>`}
 function dumHtml(){return `<div class="sub" style="text-align:center">허수아비 · 탭해서 배치/제거 (${S.dm.length}개)</div><div class="opw"><div class="bd op">`+[2,1,0].map(r=>`<div class="hr">`+[0,1,2,3,4,5,6].map(c=>dhex(r*7+c)).join("")+`</div>`).join("")+`</div></div>`}
-function resHtml(){const r=S.res;if(!r)return `<div class="sub">필드에 사도를 올리고 테스트를 눌러보세요</div>`;
+function resHtml(){const r=S.res;if(!r)return `<div class="sub">필드에 사도를 올리고 준비하세요</div>`;
  const stt=n=>!STAT[n]||SPC[n]?"✓":n=="뮤트"?"△":!STAT[n][5]?"—":!SK[n]?"✗":SK[n].p?"△":"✓";
  return `<div class="rs"><table><tr><th>사도</th><th>발동</th><th>피해</th><th>회복</th><th>보호막</th></tr>`+r.rows.map(x=>`<tr><td>${x.n} ${"★".repeat(x.star)}</td><td>${x.c}</td><td>${Math.round(x.dmg)}</td><td>${Math.round(x.heal)}</td><td>${Math.round(x.shd)}</td></tr>`).join("")+`</table>`+anHtml()+(r.opp?`<div class="sub" style="font-size:15px;font-weight:700;margin:6px 0">${S.msg}</div><small>내 피해 ${Math.round(r.rows.reduce((a,x)=>a+x.dmg,0))} · 상대 피해 ${Math.round(r.erows.reduce((a,x)=>a+x.dmg,0))} · 생존 내 ${r.j.aA}명 / 상대 ${r.j.aE}명</small><br>${S.oth?`<small>다른 대결: ${S.oth}</small><br>`:""}`:`<div class="row"><button data-a="dgw" ${S.res&&S.res.rec?"disabled":""}>승리 처리</button><button data-a="dgl" ${S.res&&S.res.rec?"disabled":""}>패배 처리</button></div><small>허수아비 전투는 승패가 없어서 직접 기록해요. 체력 피해, 비비의 전투 횟수${hasDy()?", 다야 성장(누적 HP +"+S.dg.h+", 공격력 +"+S.dg.a+", 최대 SP -"+S.dg.s+")":""}에 반영돼요.</small><br>`)+`<details><summary>발동 로그 (${r.L.length})</summary><div class="lg">${r.L.join("<br>")}</div></details></div>`}
 function render(){fixAt();fixEx();
