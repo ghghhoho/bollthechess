@@ -950,9 +950,7 @@ function render(){fixAt();fixEx();
  h+=infoHtml()+`${oddsBar()}<div class="shop">`+S.shop.map((n,i)=>{if(!n)return `<div class="sc no"><div class="pic"></div><b>-</b></div>`;const c=BY[n],us=upStar(n);return `<div class="sc${us>1?" up":""}" style="--cc:${CC[c.c]}" data-a="buy" data-i="${i}">${us>1?`<span class="ss s${us}">${"★".repeat(us)}</span>`:""}<img class="rc" src="${FXR[c.r]}"><div class="pic" ${bg(n)}></div><b>${n}</b><em>${c.r} ${c.c}G</em></div>`}).join("")+`</div>`;
  h+=`<div class="row"><button data-a="rf" ${S.gold<S.rf?"disabled":""}>🔄 새로고침 ${S.rf?S.rf+"G":"무료"}</button><button data-a="xp" ${S.pend>=7||S.gold<2?"disabled":""}>XP +2 (2G)</button></div><div class="msg">${S.msg}</div>`;
  const ps=UNITS.reduce((a,x)=>a+S.pool[x.n],0),sh=S.shop.filter(Boolean).length+AIS.reduce((a,p)=>a+p.shop.filter(Boolean).length,0),ho=all().reduce((a,x)=>a+3**(x.u.star-1),0)+AIS.reduce((a,p)=>a+p.u.reduce((b,x)=>b+3**(x.star-1),0),0);
- h+=oddsHtml();h+=`<details><summary>공유 풀 현황 (검증: ${ps} + 상점 ${sh} + 보유 ${ho} = ${ps+sh+ho}${ps+sh+ho==TOTAL?" ✓":" ✗"})</summary>`;
- for(const c of [1,2,3,4,5])h+=`<h3>${c}코스트 (종류당 ${POOLN[c]}장)</h3><div class="pl">`+UNITS.filter(x=>x.c==c).map(x=>`<span><i style="font-style:normal">${x.n}</i><b>${S.pool[x.n]}</b></span>`).join("")+`</div>`;
- h+=`</details><div style="margin-top:14px"><button data-a="reset">처음부터 다시</button></div>`;
+
  $("app").innerHTML=h;if(PB)bindPB();showPop()}
 $("app").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t)return;
  const a=t.dataset.a,i=+t.dataset.i;
@@ -990,7 +988,9 @@ function seeded(seed,fn){var R=Math.random;Math.random=mul(seed);try{return fn()
 function canon(a,b,seed){var A=cp(a),B=cp(b);return seeded(seed,function(){return simulate(B,A).res.j})}
 
 init=function(){if(MP)return;_init()};
- var _render=render;render=function(){_render.apply(this,arguments);var b=document.querySelector('button[data-a="run"]');if(b&&MP&&WAIT&&!PB)b.textContent='↩️ 준비 취소'};
+var bn=document.createElement('div');bn.style.cssText='position:fixed;top:0;left:0;right:0;z-index:50;background:#2a3350;color:#fff;text-align:center;padding:8px;font-size:14px;display:none';document.body.appendChild(bn);
+function banner(t){bn.textContent=t;bn.style.display=t?'block':'none'}
+var _render=render;render=function(){_render.apply(this,arguments);var b=document.querySelector('button[data-a="run"]');if(b&&MP&&WAIT&&!PB)b.textContent='↩️ 준비 취소'};
 aiTurn=function(){};
 matchmake=function(){S.M=[];S.others=[];S.opp={name:'상대 미정',hp:0,gold:0,lvl:1,field:Array(21).fill(null),ex:{},at:[],u:[],shop:[],dg:{h:0,a:0,s:0},bb:{n:0,used:false},ws:0,ls:0,lastWin:false,prevTop:null,prevRecv:{},alive:true}};
 ['tapField','tapBench','buy','sell','refresh','buyXp'].forEach(function(n){var o=window[n];window[n]=function(){if(WAIT)return;return o.apply(this,arguments)}});
@@ -1007,8 +1007,8 @@ window.MPready=function(){
  if(!MP||S.over||S.fought)return;if(WAIT){sock.emit('unready',function(a){if(a&&a.ok){WAIT=false;S.msg='';render()}});return}
  WAIT=true;S.sel=null;S.msg='다른 플레이어를 기다리는 중...';sock.emit('ready',snap());render();
 };
-sock.on('wait',function(w){var rd=w.ready||[],wt=w.waiting||[];if(MP&&!S.fought&&!PB&&!S.over){S.msg=(rd.length?'✅ '+rd.join(', ')+' 준비 완료  ':'')+(wt.length?'⏳ '+wt.join(', ')+' 대기 중':'');render()}});
 
+sock.on('wait',function(w){var rd=w.ready||[],wt=w.waiting||[];if(MP&&!S.fought&&!PB&&!S.over)banner(rd.length?'✅ '+rd.join(', ')+' 준비 완료  '+(wt.length?'⏳ '+wt.join(', ')+' 대기 중':''):'')});
 var RAW=null,MUTE=false,PEND={},pt=0;
 function flushPool(){pt=0;var d=PEND;PEND={};if(Object.keys(d).length)sock.emit('pool',d)}
 function sharePool(){
@@ -1061,7 +1061,7 @@ sock.on('round',function(d){
  var iA=mine.q[0].real===S;S.opp=iA?mine.q[1].real:mine.q[0].real;
  var dd=seeded(mine.sd,function(){return simulate(S.opp,S)});
  dd.res.j=iA?mine.j:{win:flip(mine.j.win),aA:mine.j.aE,aE:mine.j.aA};
- S.msg='';startPB(dd);
+ S.msg=";banner(");startPB(dd);
 });
 })();
 </script>
