@@ -609,8 +609,15 @@ function fxStep(){
   return true});SD.ctx=null}
 function asp(u){let a=u.as*(1+bf(u,"as")/100);if(u.inu)a*=1+u.inu/100*Math.min(1,(1-u.hp/u.max)/.5);return u.n=="에피카"?a*u.am:Math.min(SD.capT[u.team],a)}
 function step(u,E,stop){const d=hy(u,E),k=Math.min(.15,d-stop);if(k<=0)return;const dx=(E.x-u.x)/d,dy=(E.y-u.y)/d;
- for(const g of [0,.8,-.8,1.6,-1.6]){const c=Math.cos(g),s=Math.sin(g),nx=u.x+(dx*c-dy*s)*k,ny=u.y+(dx*s+dy*c)*k;
-  if(nx>=0&&nx<=6.5&&ny>=0&&ny<=4.33&&!SD.u.some(o=>o!==u&&o.hp>0&&Math.hypot(o.x-nx,o.y-ny)<.8)){u.x=nx;u.y=ny;break}}}
+ for(const g of [0,.6,-.6,1.2,-1.2,1.8,-1.8,2.5,-2.5]){const c=Math.cos(g),s=Math.sin(g),nx=u.x+(dx*c-dy*s)*k,ny=u.y+(dx*s+dy*c)*k;
+  if(nx>=0&&nx<=6.5&&ny>=0&&ny<=4.33&&!SD.u.some(o=>o!==u&&o.hp>0&&!o.dm&&Math.hypot(o.x-nx,o.y-ny)<.8&&Math.hypot(o.x-nx,o.y-ny)<Math.hypot(o.x-u.x,o.y-u.y)-1e-9)){u.x=nx;u.y=ny;break}}}
+function sepAll(){const U=SD.u.filter(u=>u.hp>0&&!u.dm&&!(u.jmp&&SD.t<=1)),R=.8;
+ for(let it=0;it<8;it++){let mv=false;
+  for(let a=0;a<U.length;a++)for(let b=a+1;b<U.length;b++){const p=U[a],q=U[b];if(p.dash&&q.dash)continue;let dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);
+   if(d>=R-1e-6)continue;if(d<1e-6){dx=(a+b)%2?.01:-.01;dy=.01;d=Math.hypot(dx,dy)}
+   const k=(R-d)/d,mx=dx*k,my=dy*k;
+   if(p.dash){q.x+=mx;q.y+=my}else if(q.dash){p.x-=mx;p.y-=my}else{p.x-=mx/2;p.y-=my/2;q.x+=mx/2;q.y+=my/2}mv=true}
+  U.forEach(u=>{if(u.dash)return;u.x=Math.max(0,Math.min(6.5,u.x));u.y=Math.max(0,Math.min(4.33,u.y))});if(!mv)break}}
 const BON=(n,st)=>st==3?(BY[n].c==4?[2000,STAT[n][1]>0?40:0]:BY[n].c==5?[5000,STAT[n][1]>0?100:0]:[0,0]):[0,0];
 const foe=t=>t=="a"?"e":"a";
 const synCountF=f=>{const c={},seen=new Set();f.forEach(u=>{if(u&&!seen.has(u.n)){seen.add(u.n);const r=BY[u.n].r;c[r]=(c[r]||0)+1}});return c};
@@ -664,7 +671,7 @@ function simulate(opp,home){home=home||S;
     
     if(u.regen)heal(u,u,u.max*u.regen/100)}
    if(u.n=="요미"&&i==[143,143,93][u.star-1])meteor(u);
-   if(u.n=="무명마객"){const dd=SD.u.filter(x=>x.team==u.team&&x!==u&&!x.ex&&x.hp<=0).length,al=SD.u.some(x=>x.team==u.team&&x!==u&&!x.ex&&x.hp>0);u.buf=u.buf.filter(b=>b.tag!="mg");if(dd)u.buf.push({k:"atk",v:u.atk*.15*dd,until:1e9,tag:"mg"});if(!al)u.buf.push({k:"ls",v:20,until:1e9,tag:"mg"})}
+   if(u.n=="무명마객"){const dd=SD.u.filter(x=>x.team==u.team&&x!==u&&!x.ex&&x.hp<=0).length,al=SD.u.some(x=>x.team==u.team&&x!==u&&!x.ex&&x.hp>0);u.buf=u.buf.filter(b=>b.tag!="mg");if(dd)u.buf.push({k:"atk",v:u.atk*.15*dd,until:1e9,tag:"mg"});if(!al)u.buf.push({k:"ls",v:50,until:1e9,tag:"mg"})}
    if(SD.t<1||u.stun>SD.t||isMut(u))return;
    if(u.busy>SD.t)return;
    if(u.spMax&&u.sp>=u.spMax){if(cast(u)){u.sp=0;return}}
@@ -688,7 +695,7 @@ function simulate(opp,home){home=home||S;
     if(bf(u,"chain")){const o=alive(foe(u.team)).filter(x=>x!==E).sort((a,b)=>hy(u,a)-hy(u,b)).slice(0,2);let pv=E;o.forEach(x=>{zap(pv,x);dmg(u,x,u.atk+bf(u,"atk"));pv=x;T0.push(x)})}
     if(u.bolt)T0.forEach(x=>{if(Math.random()<.25){dmg(u,x,u.atk*u.bolt.m);stun(x,.5);zapStrike(x)}})
     if(u.spMax)u.sp=Math.min(u.spMax,u.sp+u.ph);if(u.n=="에피카")u.am*=1+u.star*.01;if(u.n=="티그"&&u.hp<u.max*.3)heal(u,u,u.max*.005*FS[u.star-1])}});
-  if(sec)SD.fx=SD.fx.filter(e=>{if(e.k=="dot")dmg(e.s,e.t,e.per);else heal(e.s,e.t,e.per);return --e.n>0});SD.fr.push(snap());SD.efs.push(SD.fxo.map(o=>[o.id,o.k,o.x,o.y,o.s,o.a,o.rot||0,o.len||0]));if(opp&&(!SD.u.some(x=>x.team=="a"&&!x.ex&&x.hp>0)||!SD.u.some(x=>x.team=="e"&&!x.ex&&x.hp>0))){if(!SD.endT)SD.endT=SD.t;if(SD.t>=SD.endT+.8)break}}
+  if(sec)SD.fx=SD.fx.filter(e=>{if(e.k=="dot")dmg(e.s,e.t,e.per);else heal(e.s,e.t,e.per);return --e.n>0});sepAll();SD.fr.push(snap());SD.efs.push(SD.fxo.map(o=>[o.id,o.k,o.x,o.y,o.s,o.a,o.rot||0,o.len||0]));if(opp&&(!SD.u.some(x=>x.team=="a"&&!x.ex&&x.hp>0)||!SD.u.some(x=>x.team=="e"&&!x.ex&&x.hp>0))){if(!SD.endT)SD.endT=SD.t;if(SD.t>=SD.endT+.8)break}}
  const per=tm=>{const P=tm=="a"?home:opp;if(!P)return;const best={};SD.cx.forEach(c=>{if(c.u.team==tm&&c.sum>0&&(!best[c.u.n]||c.sum>best[c.u.n]))best[c.u.n]=c.sum});
   const tp=Object.entries(best).sort((a,b)=>b[1]-a[1])[0];P.prevTop=tp?tp[0]:null;P.prevTopV=tp?Math.round(tp[1]):0;P.prevRecv={};SD.u.forEach(x=>{if(x.team==tm&&!x.ex)P.prevRecv[x.n]=Math.round(x.recv||0)})};
  per("a");per("e");
@@ -747,7 +754,7 @@ function bindPB(){const a=document.querySelector(".ar");if(!a)return;PB.arena=a;
 function startPB(d){if(PB)clearInterval(PB.raf);PB={...d,t:0,sp:1.2,last:performance.now(),ei:0,lastD:[],lastHl:[],lg:[],jp:[],done:false,els:[],w:60,tp:{}};d.ev.forEach(e=>{if(e.k=="p")(PB.tp[e.a]=PB.tp[e.a]||[]).push(e.t)});render();PB.raf=setInterval(loop,33)}
 const SKT={
 무명:"패시브: 모든 아군의 일반 공격이 적중할 때마다 표백스택 +1. 표백스택이 20이 되면 모든 아군에게 자신의 최대 체력 10%의 보호막(5초)을 주고 스택을 초기화<br>스킬: 표백스택을 즉시 20으로 채워 보호막을 발동하고, 가장 가까운 아군의 SP를 50 회복",
-무명마객:"패시브: 아군 두 명이 사망하기 전까지 적의 대상으로 지정되지 않음. 죽은 아군 1명당 공격력 +15%, 아군이 모두 사망하면 모든 피해 흡혈 20%<br>스킬: 자신을 향한 지정을 해제하고 가장 먼 적의 후열로 도약해 공격력의 400% 물리 피해를 주고 1초간 기절",
+무명마객:"패시브: 아군 두 명이 사망하기 전까지 적의 대상으로 지정되지 않음. 죽은 아군 1명당 공격력 +15%, 아군이 모두 사망하면 모든 피해 흡혈 50%<br>스킬: 자신을 향한 지정을 해제하고 가장 먼 적의 후열로 도약해 공격력의 400% 물리 피해를 주고 1초간 기절",
 크레페:"필드에 배치할 때 형태(무명 / 무명마객)를 선택할 수 있어요.",
 에르핀:"스킬: 사거리 안에서 체력 비율이 가장 낮은 적에게 돌진해 물리 피해(공격력 {500}%)",
 네르:"스킬: 모든 아군의 피해량 {+10}% (5초)",
@@ -831,8 +838,8 @@ function dgrow(w){if(!S.res||S.res.rec)return;S.res.rec=1;const sc=synCount(),m=
   if(S.hp<=0){if(S.bb.n>=4&&!S.bb.used){S.hp=1;S.bb.used=true;m.push("이른 봄의 기운 발동! 체력 1로 생존")}else{S.hp=0;m.push("탈락")}}}
  S.msg=m.join(" · ")||"기록했어요";render()}
 function bbInfo(){const b=S.bb;return `<div class="sub" style="margin-top:4px">이른 봄의 기운: ${b.used?"사용됨":b.n>=4?"획득 (패배로 탈락할 때 1회 생존)":"전투 "+b.n+"/4"}</div>`}
-const SKN={"무명":"빨래 세탁하기","무명마객":"맛자루 쓸기","에르핀": "돌겨어어어억!", "네르": "세계수의 계시", "에슈르": "빵 두배로", "샤샤": "물의세례(블루투스)", "스키아": "오래된 맹세", "폴랑": "요정 왕국에 경례", "죠안": "따르겠나이다", "베니": "맛있는 꿀", "버터": "새쭁! 쓔튜라이크!", "코미": "코미는 잘꺼야", "디아나": "자연치유", "티그": "오버드라이브", "루포": "이 루포님의 계획인거다", "로네": "항복! 항복이요!", "힐데": "집중 치료", "페스타": "뜨거운 도시의 차가운 도시rock", "엘레나": "전술 드론 MK-2", "아멜리아": "초전도 레이저 캐논", "칸나": "양자폭탄", "리뉴아": "시간의 메아리", "빅우드": "나를~ 봐라~", "이프리트": "불 맛좀 볼래?", "가비아": "지..ㅋ..ㅕ..주", "실라": "강풍주의보", "나이아": "물의 세례를 받아라~", "라이카": "급속충전", "앨리스": "아르카나", "에스피": "잠 좀 자게", "셰이디": "불 좀 꺼줄래?", "림": "물 좀 켜줄래?ㅋ", "시온": "마.탄.의.사.수", "벨라": "경계선상의 유령", "실피르": "창공의 지배자", "피라": "피버☆타임이다", "리츠": "담금질", "키디언": "아웃사이드 커터", "루드": "한 세트 더!", "실비아": "궁극의 유희", "레비": "레비드 더 셰도우", "벨벳": "마법(물리)", "셰럼": "위치 아카이브", "벨리타": "디멘션 오브 위치", "프리클": "조여오는 가시", "포셔": "고구마감자!", "마카샤": "바바~~", "비비(신성)": "모두의 뜻이 모여", "요미": "지극정성의 마중", "다야": "다이아몬드 커터", "다야(퓨어샤인)": "퓨어☆샤인 강림이니라"};
-const PSN={"무명":"표백지존","무명마객":"맛자루","에피카": "극적인 연출", "뮤트": "실 뜨기", "스피키": "정체성의 유령", "아네트": "WWE시작!", "리츠": "제련된 강철", "마카샤": "운명의 시계", "비비(신성)": "이른 봄의 기운", "요미": "다가오는 운명", "다야": "전투 복기"};
+const SKN={"무명":"표백 개시","무명마객":"후열 도약","에르핀": "돌겨어어어억!", "네르": "세계수의 계시", "에슈르": "빵 두배로", "샤샤": "물의세례(블루투스)", "스키아": "오래된 맹세", "폴랑": "요정 왕국에 경례", "죠안": "따르겠나이다", "베니": "맛있는 꿀", "버터": "새쭁! 쓔튜라이크!", "코미": "코미는 잘꺼야", "디아나": "자연치유", "티그": "오버드라이브", "루포": "이 루포님의 계획인거다", "로네": "항복! 항복이요!", "힐데": "집중 치료", "페스타": "뜨거운 도시의 차가운 도시rock", "엘레나": "전술 드론 MK-2", "아멜리아": "초전도 레이저 캐논", "칸나": "양자폭탄", "리뉴아": "시간의 메아리", "빅우드": "나를~ 봐라~", "이프리트": "불 맛좀 볼래?", "가비아": "지..ㅋ..ㅕ..주", "실라": "강풍주의보", "나이아": "물의 세례를 받아라~", "라이카": "급속충전", "앨리스": "아르카나", "에스피": "잠 좀 자게", "셰이디": "불 좀 꺼줄래?", "림": "물 좀 켜줄래?ㅋ", "시온": "마.탄.의.사.수", "벨라": "경계선상의 유령", "실피르": "창공의 지배자", "피라": "피버☆타임이다", "리츠": "담금질", "키디언": "아웃사이드 커터", "루드": "한 세트 더!", "실비아": "궁극의 유희", "레비": "레비드 더 셰도우", "벨벳": "마법(물리)", "셰럼": "위치 아카이브", "벨리타": "디멘션 오브 위치", "프리클": "조여오는 가시", "포셔": "고구마감자!", "마카샤": "바바~~", "비비(신성)": "모두의 뜻이 모여", "요미": "지극정성의 마중", "다야": "다이아몬드 커터", "다야(퓨어샤인)": "퓨어☆샤인 강림이니라"};
+const PSN={"무명":"표백","무명마객":"그림자","에피카": "극적인 연출", "뮤트": "실 뜨기", "스피키": "정체성의 유령", "아네트": "WWE시작!", "리츠": "제련된 강철", "마카샤": "운명의 시계", "비비(신성)": "이른 봄의 기운", "요미": "다가오는 운명", "다야": "전투 복기"};
 function skName(n,f){const has=f||(STAT[n]&&STAT[n][5]>0);return(has?`<div class="sn${SKN[n]?"":" no"}">${SKN[n]||"스킬 이름 미정"}</div>`:"")+(PSN[n]?`<div class="sn ps"><small>패시브</small> ${PSN[n]}</div>`:"")+(n=="다야(퓨어샤인)"?`<div class="sn" style="font-size:15px"><small style="font-weight:600;color:var(--sub);margin-right:4px">3회마다</small>매지컬☆퓨어샤인☆빔</div>`:"")}
 let POP="";
 function infoHtml(){const h=infoHtml0();if(S.sel){POP=h;return ""}POP="";return h}
@@ -985,7 +992,7 @@ var box=$('lobby'),sock=io(),MP=null,WAIT=false,CH=[];
 var B='padding:7px 18px;font-size:16px;border-radius:8px;border:0;background:#4a7cff;color:#fff',I='padding:12px;font-size:16px;border-radius:8px;border:0;width:200px;text-align:center';
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function home(err){
- box.innerHTML='<h2>볼더체스 온라인 v4</h2><input id="lb_nm" placeholder="닉네임" maxlength="12" style="'+I+'"><button id="lb_mk" style="'+B+';width:224px;padding:14px 0">방 만들기</button><input id="lb_cd" placeholder="방 코드 4자리" maxlength="4" inputmode="numeric" style="'+I+'"><button id="lb_jn" style="'+B+';width:224px;padding:14px 0">입장</button><div style="color:#f77">'+(err||'')+'</div>';
+ box.innerHTML='<h2>볼더체스 온라인</h2><input id="lb_nm" placeholder="닉네임" maxlength="12" style="'+I+'"><button id="lb_mk" style="'+B+';width:224px;padding:14px 0">방 만들기</button><input id="lb_cd" placeholder="방 코드 4자리" maxlength="4" inputmode="numeric" style="'+I+'"><button id="lb_jn" style="'+B+';width:224px;padding:14px 0">입장</button><div style="color:#f77">'+(err||'')+'</div>';
  $('lb_mk').onclick=function(){sock.emit('create',$('lb_nm').value,function(r){if(!r.ok)home(r.err)})};
  $('lb_jn').onclick=function(){sock.emit('join',$('lb_cd').value,$('lb_nm').value,function(r){if(!r.ok)home(r.err)})};
 }
