@@ -383,10 +383,10 @@ const hid=(t,u)=>t.n=="무명마객"&&t.team!=u.team&&(t.leap>SD.t||(SD.u.some(x
 const nr=(u,L)=>[...L].filter(t=>!hid(t,u)).sort((a,b)=>hy(a,u)-hy(b,u));
 function heal(s,t,a){if(t.hp<=0)return;const e=Math.min(a,t.max-t.hp);t.hp+=e;s.stat.heal+=e;if(e>=1){const k=t.id+"_"+SD.t;let q=SD.hk[k];if(q)q.v+=e;else{q={t:SD.t,k:"hl",b:t.id,v:e};SD.hk[k]=q;SD.ev.push(q)}}}
 function shield(s,t,v,d){t.sh.push({v,until:SD.t+d});s.stat.shd+=v}
-function dmg(s,t,a,fx,na){if(t.hp<=0)return;if(t.inv>SD.t)return;let wake=0;if(t.sleep&&t.sleep.until>SD.t&&s.team!=t.team){wake=s.atk*2*t.sleep.f;t.sleep=null}
+function dmg(s,t,a,fx,na){if(t.hp<=0)return;if(t.inv>SD.t)return;let wake=0,cr=0;if(na&&!fx&&Math.random()<.25)cr=1;if(t.sleep&&t.sleep.until>SD.t&&s.team!=t.team){wake=s.atk*2*t.sleep.f;t.sleep=null}
  if(!fx){a*=(1+bf(s,"dmg")/100)*(1-bf(s,"dd")/100);if(!na&&SD.ctx&&SD.ctx.u===s&&SD.ctx.cm)a*=SD.ctx.cm;a*=1-Math.min(90,bf(t,"dr"))/100;a=Math.max(0,a-bf(t,"fd"))}
- a+=wake;if(SD.vul&&SD.vul[t.team])a*=1+SD.vul[t.team]/100;a*=SD.t>=25?3:SD.t>=20?2:1;const raw=a;for(const b of t.sh){if(b.until<SD.t||b.v<=0)continue;const x=Math.min(b.v,a);b.v-=x;a-=x}
- t.hp-=a;t.taken+=a;s.stat.dmg+=raw;if(t.team=="e")SD.fxo.forEach(o=>{if(o.k=="clock"&&o.tgt===t)o.acc+=raw});if(SD.ctx&&SD.ctx.u===s&&!na)SD.ctx.sum+=raw;if(t.team=="a")t.recv=(t.recv||0)+raw;if(t.gab&&!t.gab.done&&t.hp>0&&t.hp<=t.max*.5){t.gab.done=true;shield(t,t,t.max*t.gab.v/100,1)}if(raw>0)SD.ev.push({t:SD.t,k:na?"a":"d",a:s.id,b:t.id,ps:1+bf(s,"ps")/100,m:s.rng<=1.05?1:0});if(na&&raw>0)bleach(s);const ls=bf(s,"ls");if(ls)heal(s,s,raw*ls/100)}
+ if(cr)a*=1.5;a+=wake;if(SD.vul&&SD.vul[t.team])a*=1+SD.vul[t.team]/100;a*=SD.t>=25?3:SD.t>=20?2:1;const raw=a;for(const b of t.sh){if(b.until<SD.t||b.v<=0)continue;const x=Math.min(b.v,a);b.v-=x;a-=x}
+ t.hp-=a;t.taken+=a;s.stat.dmg+=raw;if(t.team=="e")SD.fxo.forEach(o=>{if(o.k=="clock"&&o.tgt===t)o.acc+=raw});if(SD.ctx&&SD.ctx.u===s&&!na)SD.ctx.sum+=raw;if(t.team=="a")t.recv=(t.recv||0)+raw;if(t.gab&&!t.gab.done&&t.hp>0&&t.hp<=t.max*.5){t.gab.done=true;shield(t,t,t.max*t.gab.v/100,1)}if(raw>0)SD.ev.push({t:SD.t,k:na?"a":"d",a:s.id,b:t.id,ps:1+bf(s,"ps")/100,m:s.rng<=1.05?1:0});if(cr&&raw>0)SD.ev.push({t:SD.t,k:"cr",b:t.id});if(na&&raw>0)bleach(s);const ls=bf(s,"ls");if(ls)heal(s,s,raw*ls/100)}
 function pick(u,k){const E0=SD.u.filter(x=>x.team!=u.team&&x.hp>0),E=E0.filter(x=>!hid(x,u)),A=SD.u.filter(x=>x.team==u.team&&x.hp>0),by=(L,f)=>[...L].sort((a,b)=>f(a)-f(b));
  switch(k){
  case"E1":return nr(u,E).slice(0,1);case"E2":return nr(u,E).slice(0,2);case"EF":return nr(u,E).slice(-1);case"EA":return E0;
@@ -724,6 +724,7 @@ function applyFrame(){const T=PB.t||0,i=Math.max(0,Math.min(PB.fr.length-2,Math.
 function fxXY(x,y,cls){const w=PB.w,d=document.createElement("div");d.className="fx "+cls;d.style.left=(x+.5)*w+"px";d.style.top=(y*w+w*.577)+"px";PB.arena.appendChild(d);setTimeout(()=>d.remove(),600)}
 function healNum(k,v){const el=PB.els[k];if(!el||v<1)return;const o=PB.arena.getBoundingClientRect(),r=el.getBoundingClientRect(),d=document.createElement("div");
  d.className="hn";d.textContent="+"+Math.round(v);d.style.left=(r.left-o.left+r.width/2+(Math.random()-.5)*14)+"px";d.style.top=Math.max(12,r.top-o.top+4)+"px";PB.arena.appendChild(d);setTimeout(()=>d.remove(),950)}
+function critTxt(k){const el=PB.els[k];if(!el)return;const o=PB.arena.getBoundingClientRect(),r=el.getBoundingClientRect(),d=document.createElement("div");d.className="hn";d.textContent="치명!";d.style.color="#ffd54a";d.style.left=(r.left-o.left+r.width/2+(Math.random()-.5)*14)+"px";d.style.top=Math.max(12,r.top-o.top+4)+"px";PB.arena.appendChild(d);setTimeout(()=>d.remove(),700)}
 function popup(k,txt){const el=PB.els[k];if(!el||!txt)return;const o=PB.arena.getBoundingClientRect(),r=el.getBoundingClientRect(),d=document.createElement("div");
  d.className="pp";d.textContent=txt;d.style.left=(r.left-o.left+r.width/2)+"px";d.style.top=Math.max(14,r.top-o.top)+"px";PB.arena.appendChild(d);setTimeout(()=>d.remove(),1250)}
 const FH=[[0,0],[1,0],[-1,0],[.5,.866],[-.5,.866],[.5,-.866],[-.5,-.866]];
@@ -747,7 +748,7 @@ function shoot(e){const ia=Math.round(e.t*10),A=PB.fr[ia][e.a],B=PB.fr[ia][e.b],
 function loop(){if(!PB||PB.done)return;
  const n=performance.now(),dt=Math.min(.1,Math.max(0,(n-PB.last)/1000))||0;PB.last=n;PB.t=Math.min((PB.fr.length-1)/10,Math.max(0,PB.t+dt*PB.sp));
  while(PB.ei<PB.ev.length&&PB.ev[PB.ei].t<=PB.t){const e=PB.ev[PB.ei++];
-  if(e.k=="d")PB.lastD[e.b]=e.t;else if(e.k=="a"||e.k=="h")shoot(e);else if(e.k=="j")PB.jp[e.a]={t0:e.t,t1:e.t+1};else if(e.k=="hl"){PB.lastHl[e.b]=e.t;healNum(e.b,e.v)}else if(e.k=="x")fxXY(e.x,e.y,e.c);else if(e.k=="p"){fxXY(e.x0,e.y0,"m");fxXY(e.x1,e.y1,"m")}else if(e.k=="b")fxAt(e.b,e.c);else{fxAt(e.a,"c");popup(e.a,SKN[e.n])}}
+  if(e.k=="d")PB.lastD[e.b]=e.t;else if(e.k=="a"||e.k=="h")shoot(e);else if(e.k=="j")PB.jp[e.a]={t0:e.t,t1:e.t+1};else if(e.k=="hl"){PB.lastHl[e.b]=e.t;healNum(e.b,e.v)}else if(e.k=="x")fxXY(e.x,e.y,e.c);else if(e.k=="p"){fxXY(e.x0,e.y0,"m");fxXY(e.x1,e.y1,"m")}else if(e.k=="b")fxAt(e.b,e.c);else if(e.k=="cr")critTxt(e.b);else{fxAt(e.a,"c");popup(e.a,SKN[e.n])}}
  applyFrame();const tm=$("tm");if(tm)tm.textContent=PB.t.toFixed(1)+"s"+(PB.t>=25?" 🔥×3":PB.t>=20?" 🔥×2":"");
  if(PB.t>=(PB.fr.length-1)/10-1e-6){PB.done=true;clearInterval(PB.raf);settle();render();if(S.mode=="ai"&&S.fought&&!S.over){const pb=PB;setTimeout(()=>{if(PB===pb&&!S.over)nextTurn()},2500)}}}
 function bindPB(){const a=document.querySelector(".ar");if(!a)return;PB.arena=a;PB.efel={};PB.els=[...a.querySelectorAll(".tk")];PB.bars=[...a.querySelectorAll(".tb")];PB.w=a.querySelector(".hx").getBoundingClientRect().width;applyFrame()}
@@ -992,7 +993,7 @@ var box=$('lobby'),sock=io(),MP=null,WAIT=false,CH=[];
 var B='padding:7px 18px;font-size:16px;border-radius:8px;border:0;background:#4a7cff;color:#fff',I='padding:12px;font-size:16px;border-radius:8px;border:0;width:200px;text-align:center';
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function home(err){
- box.innerHTML='<h2>볼더체스 온라인</h2><input id="lb_nm" placeholder="닉네임" maxlength="12" style="'+I+'"><button id="lb_mk" style="'+B+';width:224px;padding:14px 0">방 만들기</button><input id="lb_cd" placeholder="방 코드 4자리" maxlength="4" inputmode="numeric" style="'+I+'"><button id="lb_jn" style="'+B+';width:224px;padding:14px 0">입장</button><div style="color:#f77">'+(err||'')+'</div>';
+ box.innerHTML='<h2>볼더체스 온라인 v4</h2><input id="lb_nm" placeholder="닉네임" maxlength="12" style="'+I+'"><button id="lb_mk" style="'+B+';width:224px;padding:14px 0">방 만들기</button><input id="lb_cd" placeholder="방 코드 4자리" maxlength="4" inputmode="numeric" style="'+I+'"><button id="lb_jn" style="'+B+';width:224px;padding:14px 0">입장</button><div style="color:#f77">'+(err||'')+'</div>';
  $('lb_mk').onclick=function(){sock.emit('create',$('lb_nm').value,function(r){if(!r.ok)home(r.err)})};
  $('lb_jn').onclick=function(){sock.emit('join',$('lb_cd').value,$('lb_nm').value,function(r){if(!r.ok)home(r.err)})};
 }
